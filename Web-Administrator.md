@@ -24,6 +24,8 @@ At browser login the module fetches the user's granted permissions and installs 
 
 The rules are the Swing controller's, ported 1:1. A mapped task is shown only if the user's permission set contains the mapped permission. An unmapped task is allowed through, because the server enforces the real check on every call.
 
+This gating also reaches further than the Swing client can. Swing only routes task-pane items through the authorization hook and cannot hide buttons built into a panel body, an engine limitation that applies to every plugin (see [Security Model](Security-Model)). The web host's panels consult the controller directly, so in-panel controls like Add, Edit, Delete, and Assign Role hide when the role does not grant them.
+
 ## The Roles Tab
 
 Users holding **View Roles** get a Role-Based Access Control settings tab with the same management UI as Swing: a roles table over a user-assignments table, with Add, Edit, Delete, Assign Role, and Remove Role. Users without the permission never see the tab.
