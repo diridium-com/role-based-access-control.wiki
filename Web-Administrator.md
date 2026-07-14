@@ -28,8 +28,7 @@ The rules are the Swing controller's, ported 1:1. A mapped task is shown only if
 
 Users holding **View Roles** get a Role-Based Access Control settings tab with the same management UI as Swing: a roles table over a user-assignments table, with Add, Edit, Delete, Assign Role, and Remove Role. Users without the permission never see the tab.
 
-<img src="images/3.png" width="600" alt="Role-Based Access Control settings tab in the web administrator">
-<!-- screenshot 3: capture the web administrator's Role-Based Access Control settings tab showing the roles table and the user-role assignments table below it -->
+<!-- screenshot placeholder (deliberately omitted for now): the web administrator's Role-Based Access Control settings tab showing the roles table and the user-role assignments table below it; add as images/3.png and restore an img tag here -->
 
 Behavior matches the Swing panel:
 
