@@ -10,7 +10,7 @@ The client plugin hides task buttons and menu items the user cannot use. That is
 
 A user with no role assigned is denied everything beyond the infrastructure operations listed below. They can log in and change their own password, but channel lists come back empty and any permission-gated operation is refused. Access starts at zero and is granted, never assumed.
 
-One deliberate exception: an operation with no permission mapping at all (for example, a third-party plugin endpoint declared without a permission) is allowed for any authenticated user with a role, and the server logs a warning naming the operation. Denying unknowns would break plugins the controller has never seen, which is a worse failure mode. Watch the server log for `allowing unknown operation` lines if you want to audit what falls through.
+One deliberate exception: an operation that declares no permission is allowed for any authenticated user with a role, and the server logs a warning naming the operation. That covers plugin endpoints declared without a permission, and dozens of engine operations in OIE 4.6.0, mostly helpers behind screens that are already gated, such as the database connectors' table lookup (`getTables`). Denying unknowns would break plugins the controller has never seen, which is a worse failure mode. Gating the engine's undeclared operations belongs in the engine: RBAC reads the engine's permission declarations at startup, so once the engine declares one, RBAC enforces it with no plugin change. Watch the server log for `allowing unknown operation` lines if you want to audit what falls through.
 
 ## What a Denial Looks Like
 
