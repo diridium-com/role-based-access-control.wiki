@@ -29,6 +29,10 @@ A small whitelist is open to every authenticated user because the client needs i
 
 Separately, any user can update their own user record and password, regardless of role. Without this, the forced password change on first login would lock out anyone whose role lacks user management.
 
+## Plugin Settings
+
+Since 1.3.0 the engine's plugin-settings calls (`GET` and `PUT /api/extensions/{name}/properties`) are allowed only under the exact name of an installed plugin or connector, and rbac's own settings only to users holding the admin role. The engine looks settings up by name, and MySQL and SQL Server compare names ignoring case by default, so before 1.3.0 a user whose role lacked a plugin's settings permission could read and change that plugin's settings on those databases by changing the case of its name (measured on OIE 4.7.0 with MySQL 8.4 against Data Pruner). Refusals are recorded as failures in the event log.
+
 ## Admin Role and Lockout Guards
 
 Users assigned to the role flagged `is_admin` bypass all permission checks. The bypass is by role flag, not user ID, so multiple admin users are supported. User 1 is only special to the startup seeder: a fresh install assigns it to the admin role, and any later restart re-assigns it if it somehow ended up with no role. Enforcement itself never looks at the user id.
@@ -39,18 +43,23 @@ Several server-side guards make it hard to lock yourself out:
 - **The admin role must keep the full core permission set** and cannot be given channel restrictions.
 - **The last admin user cannot be unassigned or moved to a non-admin role.** Assign a second admin first.
 - **The last admin user cannot be deleted from the Users panel**, even by an admin. The guard runs ahead of the admin bypass, so an admin cannot delete themselves out of the system.
+- **Exporting and importing roles needs the admin role** (since 1.3.0). An import can create and overwrite roles wholesale, and the admin role sees every channel, so an export can name each one.
 
-The "last admin" count only includes live users. Assignments left behind by users deleted from the engine do not count toward the floor, so an orphaned row cannot mask a real lockout.
+The "last admin" count only includes live users. Assignments left behind by users deleted from the engine do not count toward the floor, so an orphaned row cannot mask a real lockout. Since 1.3.0 such a row is removed on the next request after the engine deletes the user, and at startup for users deleted while the plugin was not loaded.
 
 ## manageExtensions Is a Privileged Grant
 
 Treat `manageExtensions` as admin-equivalent. A user holding it can disable the RBAC extension, and on the next restart the engine reverts to its default always-allow controller, making every user an effective admin. This mirrors stock OIE, where `manageExtensions` already means "install and run arbitrary plugin code". The role editor flags the permission with a warning tooltip. Grant it only to people you would trust with the admin role itself.
 
+## Manage Roles Is Not a Security Boundary
+
+`Manage Roles` is for delegating user management. On its own it gives no access to channels or server settings, but a holder can give their own account any role, the admin role included (measured on OIE 4.7.0 with rbac 1.2.0). Both role editors flag it with a warning tooltip, like `manageExtensions`.
+
 ## Operational Hazards
 
 These are documented behaviors to plan around, not bugs.
 
-**RBAC can silently revert to allow-all in two ways.** First, an engine upgrade: the plugin declares `mirthVersion` 4.6.0 and the engine matches it by exact equality, so after any engine version bump an un-rebuilt RBAC plugin is unloaded and the engine falls back to the default always-allow controller, with only a log line to tell you. After every engine upgrade, verify the RBAC settings tab is present and permission gating is active before letting users back in. Second, a `manageExtensions` holder disabling the extension, as described above. There is no in-UI recovery during the disable-to-restart window; re-enable the extension and restart.
+**RBAC can silently revert to allow-all in two ways.** First, an engine upgrade: the plugin declares `mirthVersion` 4.7.0 and the engine matches it by exact equality, so after any engine version bump an un-rebuilt RBAC plugin is unloaded and the engine falls back to the default always-allow controller, with only a log line to tell you. After every engine upgrade, verify the RBAC settings tab is present and permission gating is active before letting users back in. Second, a `manageExtensions` holder disabling the extension, as described above. There is no in-UI recovery during the disable-to-restart window; re-enable the extension and restart.
 
 **Some in-panel edit controls are cosmetic-only on the client.** The client hook governs task-pane items (Refresh, Save, Import, Export), not every button the engine builds into a settings panel body. Example: a user with `viewConfigurationMap` but not `editConfigurationMap` has Save and Import hidden on the Configuration Map tab, but the panel's own Add/Remove buttons and editable cells stay live. They can type into a row they can never persist. This is cosmetic, not a hole: the Save task stays hidden and the save operation is gated server-side regardless. The engine exposes no per-widget authorization hook, so these panel-body controls cannot be suppressed from a plugin. This is not specific to RBAC or to this panel: every plugin's Swing settings panel has the same exposure, because the hook simply does not exist in the Swing client. The [Web Administrator](Web-Administrator) does better here; its panels consult the authorization controller directly, so in-panel controls the role does not grant are hidden, not just task-pane items.
 

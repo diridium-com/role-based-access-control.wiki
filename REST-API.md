@@ -23,7 +23,7 @@ The plugin declares two extension permissions of its own:
 | View Roles | Read access: list and fetch roles, look up user assignments, browse the permission catalog |
 | Manage Roles | Write access: create, update, and delete roles; assign and remove user roles |
 
-Two discovery endpoints, `/my-permissions` and `/task-permissions`, are whitelisted for every authenticated user because the client UI needs them before it knows what the user holds. Users assigned to the admin role bypass permission checks entirely.
+Two discovery endpoints, `/my-permissions` and `/task-permissions`, are whitelisted for every authenticated user because the client UI needs them before it knows what the user holds. Users assigned to the admin role bypass permission checks entirely. Export and import (below) are the exception the other way: they need the admin role, whatever the caller's permissions.
 
 ## Roles
 
@@ -62,6 +62,17 @@ Assignment and removal are checked against the admin floor: a request that would
 
 `GET /permissions/extensions` was added in v1.1.2. Older servers return 404 for this path.
 
+## Export and Import
+
+Since 1.3.0. Only users holding the admin role can export or import; anyone else gets 403 with "Exporting roles needs the admin role." or "Importing roles needs the admin role.".
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/roles/_export?roleId=3&roleId=7` | The chosen roles as a file (`text/plain`); with no `roleId`, every role but the admin role |
+| POST | `/roles/_import` | Preview (`dryRun=true`, the default) or apply a file sent as a `text/plain` body |
+
+Import query parameters: `dryRun`, `applyChannels` (default `true`), `matchChannelsByName` (default `false`), and for an apply, `pick` (positions in the file, from 0) and `planToken` (from the preview). A preview of a refused file answers 200 with `importable` false and the reason; an apply answers 400 for a refused file or a bad pick and 409 if the roles changed since the preview. The file format, every refusal and the result's fields are in [docs/role-export-format.md](https://github.com/diridium-com/role-based-access-control/blob/main/docs/role-export-format.md).
+
 ## Example: List Roles
 
 ```bash
@@ -88,13 +99,14 @@ POST an XStream-serialized Role to `/roles` with `Content-Type: application/xml`
   <channelIds>
     <string>2fbb1cc5-3a44-4d21-b6c2-7e0a4f9d8e11</string>
   </channelIds>
+  <restricted>true</restricted>
   <isAdmin>false</isAdmin>
 </com.diridium.rbac.Role>
 ```
 
 - Omit `<id>`. The database assigns it, and the response body is the persisted role with its new id.
 - `<permissions>` holds one `<string>` per grant: core permission identifiers or extension permission display names. `GET /permissions` returns the valid values.
-- `<channelIds>` is a channel whitelist, one channel id per `<string>`. Leave it empty for unrestricted access.
+- `<channelIds>` is a channel whitelist, one channel id per `<string>`, and `<restricted>` (since 1.3.0) says whether it applies: `true` means the role sees only the listed channels, possibly none; `false` means every channel. A role sent with channel ids and no `<restricted>` is stored restricted, so older callers keep their meaning.
 - `<isAdmin>` is ignored on create. Roles created through the API are always non-admin.
 
 ## Errors

@@ -1,13 +1,13 @@
 # Channel Restrictions
 
-Every role grants access to either all channels or an explicit whitelist. A restricted user sees and touches only the channels on their role's list. Everything else is filtered out server-side before the response leaves the engine.
+Every role sees either all channels or only the channels on its list, and since 1.3.0 that list can be empty, which means no channels. A restricted user sees and touches only the channels on their role's list. Everything else is filtered out server-side before the response leaves the engine.
 
 ## All Channels vs Specific Channels
 
 The Channel Restrictions tab of the role editor offers two modes:
 
 - **All Channels** - the role places no channel limits. Users see every channel their permissions allow.
-- **Specific Channels** - the role carries a whitelist. Pick channels from a checkbox list, each labeled with its name and id.
+- **Specific Channels** - the role carries a whitelist. Pick channels from a checkbox list, each labeled with its name and id. With nothing ticked the role sees no channels, and the editor says so: "This role sees no channels until some are ticked."
 
 Restrictions narrow scope, they never grant anything. A user still needs the relevant permissions (view channels, view messages, start/stop channels, and so on). The whitelist decides which channels those permissions apply to.
 
@@ -26,18 +26,13 @@ The filter runs inside the engine's REST layer, so it applies no matter which cl
 
 ## Deleted Channels
 
-When a whitelisted channel is deleted, the role keeps the reference. The role editor lists these at the top of the Channel Restrictions tab under "Deleted channels (no longer exist)", each with a **Purge** checkbox.
+Since 1.3.0 the plugin removes a restriction the moment its channel is deleted: every role restricted to that channel loses the reference, with a log line per role. Channels deleted while the plugin was not loaded (disabled, or a release before 1.3.0) are cleaned up at the next startup. A role whose channels are all gone stays restricted, to no channels, so nothing widens; an administrator then picks new channels for it. Before 1.3.0 the editor listed such references under "Deleted channels" with a Purge box; that list is gone, because the references are.
 
-Keeping the reference is deliberate. Channel ids survive export and re-import, so if the channel comes back the restriction picks it up again with no editing. Check Purge next to a reference and apply to drop it for good.
+## No Channels
 
-## The Empty-Whitelist Guard
+Since 1.3.0 a role is stored with an explicit restricted flag. Specific Channels with nothing ticked is a state of its own: the role sees no channels until some are ticked, and the editor says so instead of warning. Before 1.3.0 an empty list meant every channel, and the editor warned before saving it. The upgrade to 1.3.0 marks every role that had channels as restricted, so existing roles keep their meaning.
 
-An empty whitelist means unrestricted, the same as All Channels. Switching a role to Specific Channels without checking any channels therefore does not lock anyone out. It opens the role to every channel. The editor warns before saving that state:
-
-> This role will no longer be restricted to specific channels.
-> Users with this role will be able to access ALL channels.
-
-The same warning fires if you purge a role's last remaining deleted-channel references with no live channels checked.
+The editor only lists the channels the signed-in user may see. A role's restrictions to channels outside that view are kept on save, not dropped, so a Manage Roles holder who is themselves channel-restricted can edit a role's description or permissions without widening it.
 
 ## Limitations
 

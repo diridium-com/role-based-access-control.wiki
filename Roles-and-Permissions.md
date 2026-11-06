@@ -9,6 +9,8 @@ The plugin adds a **Role-Based Access Control** tab to the Settings view with tw
 - **Roles** - every role with its ID, name, and description. Add, Edit, and Delete buttons sit beside the table; double-clicking a row also opens the editor.
 - **User-Role Assignments** - every engine user with their assigned role, or `(none)` if they have no role. Assign Role and Remove Role buttons act on the selected user.
 
+Users holding the admin role also get **Export Roles** and **Import Roles** in the task pane; see [Export and Import](Export-and-Import). Add and Edit wait for the channel list: after a failed load, Refresh first.
+
 Changes on this tab commit to the server the moment you confirm each action. There is no staged Save: the tab's Save button does nothing, and a notice at the top of the panel says so. This is deliberate. Every mutation goes through its own confirmation dialog instead, and the delete, assign, and remove confirmations remind you the change takes effect immediately.
 
 Deleting a role removes it outright. Users assigned to it lose all access, and the confirmation dialog spells that out before you commit.
@@ -55,6 +57,10 @@ Permissions published by other installed plugins appear below the core groups. S
 
 The `manageExtensions` checkbox carries a warning tooltip, and it earns it. A user who can manage extensions can disable the RBAC plugin itself, and on the next server restart the engine falls back to its default always-allow authorization controller. Every user then effectively becomes an admin. Treat `manageExtensions` as an admin-equivalent grant and give it only to fully trusted administrators. This mirrors stock OIE, where managing extensions already means installing arbitrary code on the server.
 
+### The Manage Roles warning
+
+The `Manage Roles` checkbox carries a warning too. On its own it gives no access to channels or server settings, but a holder can give their own account any role, the admin role included. It is for delegating user management, not a security boundary; grant it only to someone you would trust as an administrator.
+
 ### Safety nets on Apply
 
 - **Base-permissions warning** - a usable login needs viewDashboard, viewChannels, viewChannelGroups, and viewTags. If the role is missing any of them, the editor warns that users with this role may not be able to use the UI and asks before applying. You can apply anyway; the warning exists because a role that passes login but renders a broken client is a common mistake.
@@ -62,12 +68,12 @@ The `manageExtensions` checkbox carries a warning tooltip, and it earns it. A us
 
 ## The Admin Role
 
-The role seeded at install for the initial admin user behaves differently from the rest:
+The role seeded at first install (every user the engine has at that moment is assigned to it, since under the engine's default controller they were all admins) behaves differently from the rest:
 
 - **Identified by a flag, not its name** - the admin role carries an `is_admin` flag set at seed time. The name is cosmetic and can be changed.
 - **Holders bypass all permission checks** - a user assigned to the admin role is authorized for everything, regardless of the permissions stored on the role. Multiple users can hold it.
 - **Cannot be deleted** - refused in the client and enforced by the server.
-- **Locked down in the editor** - only the description is editable. The name field, the permission checkboxes, the preset buttons, and the channel controls are all disabled, and Apply re-sends the stored permissions unchanged. Renaming the admin role is still possible through the REST API.
+- **Locked down in the editor** - only the description is editable. The name field, the permission checkboxes, the preset buttons, and the channel controls are all disabled, and Apply re-sends the stored permissions unchanged. Since 1.3.0 the editor shows every permission ticked, with the line "The admin role has every permission, including those of plugins installed later.", because that is what the flag grants whatever the stored list says. Renaming the admin role is still possible through the REST API.
 - **No channel restrictions** - the server rejects any attempt to restrict the admin role to specific channels.
 - **The admin floor** - the server refuses to remove or reassign the last remaining admin user's role, so you cannot lock yourself out. Only live users count toward the floor: an assignment left behind by a user since deleted from the engine does not satisfy it.
 
@@ -82,13 +88,13 @@ New role:     RO
 
 Channel access: restricted to 2 channel(s):
   Alpha
-  id2 (deleted)
+  Beta
 
 Permissions (2):
   viewChannels
   viewDashboard
 ```
 
-An unrestricted role shows `Channel access: All channels`. A channel the role still references but which no longer exists shows as its id with `(deleted)`. A role with no permissions at all gets an explicit warning line, `(none — the user could log in but perform no actions)`, so an empty role can't slip through looking harmless. The assignment takes effect immediately once you confirm.
+An unrestricted role shows `Channel access: All channels`, and a role restricted to no channels shows `Channel access: No channels`. A role with no permissions at all gets an explicit warning line, `(none — the user could log in but perform no actions)`, so an empty role can't slip through looking harmless. The assignment takes effect immediately once you confirm.
 
 **Remove Role** strips the selected user's assignment after a confirmation. With no role, the user is denied everything server-side.

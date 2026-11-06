@@ -2,6 +2,7 @@
 
 - [Roles and Permissions](Roles-and-Permissions)
 - [Channel Restrictions](Channel-Restrictions)
+- [Export and Import](Export-and-Import)
 - [Web Administrator](Web-Administrator)
 - [Security Model](Security-Model)
 - [REST API](REST-API)

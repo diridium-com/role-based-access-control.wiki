@@ -3,7 +3,7 @@
 Since v1.1.2 the plugin ships a web UI module for the OIE Web Administrator. If your users manage the server from a browser instead of the Swing Administrator, they get the same role enforcement and the same role-management UI there. No separate install, the module is part of the plugin zip:
 
 ```
-rbac-1.1.2.zip
+rbac-1.3.0.zip
 └── rbac/
     ├── rbac-*.jar, plugin.xml, sqlmap.xml
     └── webadmin/
@@ -28,7 +28,7 @@ This gating also reaches further than the Swing client can. Swing only routes ta
 
 ## The Roles Tab
 
-Users holding **View Roles** get a Role-Based Access Control settings tab with the same management UI as Swing: a roles table over a user-assignments table, with Add, Edit, Delete, Assign Role, and Remove Role. Users without the permission never see the tab.
+Users holding **View Roles** get a Role-Based Access Control settings tab with the same management UI as Swing: a roles table over a user-assignments table, with Add, Edit, Delete, Assign Role, and Remove Role. Users without the permission never see the tab. Users holding the admin role also get Export Roles and Import Roles in the task pane ([Export and Import](Export-and-Import)).
 
 <!-- screenshot placeholder (deliberately omitted for now): the web administrator's Role-Based Access Control settings tab showing the roles table and the user-role assignments table below it; add as images/3.png and restore an img tag here -->
 
@@ -45,8 +45,8 @@ The Add/Edit Role dialog is a port of the Swing role editor, not a reimagining:
 
 - **Same permission groups** - the same 14 ordered groups (Channels, Messages, Dashboard, ...), with uncategorized extension permissions bucketed under their publishing plugin and anything left in a trailing Other group.
 - **Same presets** - Select All, Deselect All, and the Read-Only preset that checks all view permissions.
-- **Same warnings** - the Manage Extensions blast-radius tooltip, the missing-base-permissions warning, and the guard when a channel-restricted role is about to flip back to all-channels access.
-- **Same channel restrictions** - All Channels or Specific Channels, with deleted-channel references listed separately and kept unless you explicitly purge them.
+- **Same warnings** - the Manage Extensions and Manage Roles tooltips and the missing-base-permissions warning.
+- **Same channel restrictions** - All Channels or Specific Channels, including Specific Channels with nothing ticked, which means no channels (see [Channel Restrictions](Channel-Restrictions)).
 - **Same admin-role locking** - the admin role's name, permissions, and channel controls are locked; only the description is editable.
 
 ## Fail-Closed
@@ -58,6 +58,10 @@ Either way, hiding is a courtesy for the user, not the security boundary. Every 
 ## Kept in Lockstep with Swing
 
 The web task-permission map is a hand-maintained 1:1 port of the Swing client's, and a checked-in JSON parity artifact (`webadmin/web/task-permission-map.json`) keeps the two from drifting: a unit test asserts the web map equals the artifact exactly, values and key order, and the Swing map documents the same file as its parity reference. When a mapping changes, all three change together.
+
+## Requirements
+
+The module needs [web client 1.1.0](https://github.com/gibson9583/oie-web-client/releases/tag/v1.1.0) or later to hide Data Pruner actions and restricted navigation correctly. rbac 1.3.0 was tested against web client 1.1.0 and 1.3.0, through Web Support 1.3.0 on OIE 4.7.0.
 
 ## If Nobody Uses the Web Administrator
 
