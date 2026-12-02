@@ -51,6 +51,7 @@ Role names are compared exactly as typed: "Lab" and "LAB" are two roles. Derby, 
 
 - A role in the file matches an existing role whose name differs only in case, and an overwrite keeps the existing name.
 - A file that holds both "Lab" and "LAB" as new roles is refused with "Rename one of them in the file.", and nothing is written. The rest of the file can still be imported without one of them.
+- Since 1.4.0 a file is refused, and nothing is written, if a role it would create has a name with a control character, a line break, a bidirectional control character or a character XML can't carry. It is also refused if a description it would add or change has a control character other than a tab or a line break, or a character XML can't carry. The editors apply the same rules to new and changed names and descriptions. Existing names and descriptions are left alone.
 
 ## Moving roles to a new engine
 

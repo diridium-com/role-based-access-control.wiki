@@ -10,7 +10,7 @@ The client plugin hides task buttons and menu items the user cannot use. That is
 
 A user with no role assigned is denied everything beyond the infrastructure operations listed below. They can log in and change their own password, but channel lists come back empty and any permission-gated operation is refused. Access starts at zero and is granted, never assumed.
 
-One deliberate exception: an operation that declares no permission is allowed for any authenticated user with a role, and the server logs a warning naming the operation. That covers plugin endpoints declared without a permission, and dozens of engine operations in OIE 4.6.0, mostly helpers behind screens that are already gated, such as the database connectors' table lookup (`getTables`). Denying unknowns would break plugins the controller has never seen, which is a worse failure mode. Gating the engine's undeclared operations belongs in the engine: RBAC reads the engine's permission declarations at startup, so once the engine declares one, RBAC enforces it with no plugin change. Watch the server log for `allowing unknown operation` lines if you want to audit what falls through.
+One deliberate exception: an operation that declares no permission is allowed for any authenticated user with a role, and the server logs a warning naming the operation. That covers plugin endpoints declared without a permission, and dozens of engine operations in OIE 4.6.0, mostly helpers behind screens that are already gated, such as the database connectors' table lookup (`getTables`). Denying unknowns would break plugins the controller has never seen, which is a worse failure mode. Gating the engine's undeclared operations belongs in the engine: RBAC reads the engine's permission declarations at startup, so once the engine declares one, RBAC enforces it with no plugin change. Since 1.4.0 RBAC also reads the permissions extensions declare on the servlet operations they register, and enforces any such permission a role can be granted. On OIE 4.7.0 the built-in connectors' test and lookup calls declare none, so they still fall through until the engine declares them, which [OpenIntegrationEngine/engine PR #588](https://github.com/OpenIntegrationEngine/engine/pull/588) does. Watch the server log for `allowing unknown operation` lines if you want to audit what falls through.
 
 ## What a Denial Looks Like
 
@@ -27,7 +27,7 @@ A small whitelist is open to every authenticated user because the client needs i
 - **`getStatus` and `getServerId`** - basic server status and identity checks.
 - **RBAC's own `getMyPermissions` and `getExtensionTaskPermissions`** - the client fetches these after login to know which tasks to show.
 
-Separately, any user can update their own user record and password, regardless of role. Without this, the forced password change on first login would lock out anyone whose role lacks user management.
+Separately, any user can update their own user record and password, regardless of role. Without this, the forced password change on first login would lock out anyone whose role lacks user management. The same goes for a user's own Administrator preferences. Since 1.4.0 another user's preferences need Manage Users; before, any role could read and change them.
 
 ## Plugin Settings
 
@@ -44,8 +44,15 @@ Several server-side guards make it hard to lock yourself out:
 - **The last admin user cannot be unassigned or moved to a non-admin role.** Assign a second admin first.
 - **The last admin user cannot be deleted from the Users panel**, even by an admin. The guard runs ahead of the admin bypass, so an admin cannot delete themselves out of the system.
 - **Exporting and importing roles needs the admin role** (since 1.3.0). An import can create and overwrite roles wholesale, and the admin role sees every channel, so an export can name each one.
+- **Listing and removing orphaned permissions needs the admin role** (since 1.4.0).
+
+Since 1.4.0, role changes on one engine run one at a time, including those other plugins make through `UserRoles`, so two changes at the same moment can't both remove one of the last two admins. [Plugin Authors](Plugin-Authors#role-changes-run-one-at-a-time) has the details and what the rule doesn't cover.
 
 The "last admin" count only includes live users. Assignments left behind by users deleted from the engine do not count toward the floor, so an orphaned row cannot mask a real lockout. Since 1.3.0 such a row is removed on the next request after the engine deletes the user, and at startup for users deleted while the plugin was not loaded.
+
+## Names in the Log
+
+Since 1.4.0 RBAC escapes the role, permission, channel, user and plugin names in its log lines: a line break shows as `\n`, a right-to-left override as `\u202E`. A name can't add a fake line to mirth.log or make one read reversed in a browser or the Administrator's Server Log.
 
 ## manageExtensions Is a Privileged Grant
 

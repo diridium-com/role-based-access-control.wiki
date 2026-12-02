@@ -49,7 +49,7 @@ Each user holds at most one role. Assigning a new role replaces the old one.
 | POST | `/users/{userId}/role/{roleId}` | Assign a role to a user, replacing any prior assignment | Manage Roles |
 | DELETE | `/users/{userId}/role` | Remove the user's role assignment; the user then holds no role and is denied every gated operation | Manage Roles |
 
-Assignment and removal are checked against the admin floor: a request that would leave zero users on the admin role is refused.
+Assignment and removal are checked against the admin floor: a request that would leave zero users on the admin role is refused. Since 1.4.0, assigning a role to a user id the engine doesn't have answers 404 with "No engine user has the id N." and stores nothing.
 
 ## Permission Discovery
 
@@ -72,6 +72,15 @@ Since 1.3.0. Only users holding the admin role can export or import; anyone else
 | POST | `/roles/_import` | Preview (`dryRun=true`, the default) or apply a file sent as a `text/plain` body |
 
 Import query parameters: `dryRun`, `applyChannels` (default `true`), `matchChannelsByName` (default `false`), and for an apply, `pick` (positions in the file, from 0) and `planToken` (from the preview). A preview of a refused file answers 200 with `importable` false and the reason; an apply answers 400 for a refused file or a bad pick and 409 if the roles changed since the preview. The file format, every refusal and the result's fields are in [docs/role-export-format.md](https://github.com/diridium-com/role-based-access-control/blob/main/docs/role-export-format.md).
+
+## Orphaned Permissions
+
+Since 1.4.0. Only users holding the admin role can list or remove orphaned permissions, the grants roles hold that no installed plugin registers.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/roles/_unregistered` | The orphaned permissions, by role, and the installed plugins that are disabled; never the engine's own permissions |
+| POST | `/roles/_unregistered/_remove` | Remove the grants sent in the body, in one step; each is removed only if it is still orphaned |
 
 ## Example: List Roles
 

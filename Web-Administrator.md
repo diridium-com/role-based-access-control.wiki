@@ -3,7 +3,7 @@
 Since v1.1.2 the plugin ships a web UI module for the OIE Web Administrator. If your users manage the server from a browser instead of the Swing Administrator, they get the same role enforcement and the same role-management UI there. No separate install, the module is part of the plugin zip:
 
 ```
-rbac-1.3.0.zip
+rbac-1.4.0.zip
 └── rbac/
     ├── rbac-*.jar, plugin.xml, sqlmap.xml
     └── webadmin/
@@ -28,7 +28,7 @@ This gating also reaches further than the Swing client can. Swing only routes ta
 
 ## The Roles Tab
 
-Users holding **View Roles** get a Role-Based Access Control settings tab with the same management UI as Swing: a roles table over a user-assignments table, with Add, Edit, Delete, Assign Role, and Remove Role. Users without the permission never see the tab. Users holding the admin role also get Export Roles and Import Roles in the task pane ([Export and Import](Export-and-Import)).
+Users holding **View Roles** get a Role-Based Access Control settings tab with the same management UI as Swing: a roles table over a user-assignments table, with Add, Edit, Delete, Assign Role, and Remove Role. Users without the permission never see the tab. Users holding the admin role also get Export Roles and Import Roles in the task pane ([Export and Import](Export-and-Import)), and since 1.4.0 Orphaned Permissions ([Roles and Permissions](Roles-and-Permissions#orphaned-permissions)).
 
 <!-- screenshot placeholder (deliberately omitted for now): the web administrator's Role-Based Access Control settings tab showing the roles table and the user-role assignments table below it; add as images/3.png and restore an img tag here -->
 
@@ -61,7 +61,7 @@ The web task-permission map is a hand-maintained 1:1 port of the Swing client's,
 
 ## Requirements
 
-The module needs [web client 1.1.0](https://github.com/gibson9583/oie-web-client/releases/tag/v1.1.0) or later to hide Data Pruner actions and restricted navigation correctly. rbac 1.3.0 was tested against web client 1.1.0 and 1.3.0, through Web Support 1.3.0 on OIE 4.7.0.
+The module needs [web client 1.1.0](https://github.com/gibson9583/oie-web-client/releases/tag/v1.1.0) or later to hide Data Pruner actions and restricted navigation correctly. rbac 1.4.0 was tested against web client 1.1.0 and 1.3.0, through Web Support 1.3.0 on OIE 4.7.0.
 
 ## If Nobody Uses the Web Administrator
 

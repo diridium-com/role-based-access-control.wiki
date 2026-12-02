@@ -9,7 +9,7 @@ The plugin adds a **Role-Based Access Control** tab to the Settings view with tw
 - **Roles** - every role with its ID, name, and description. Add, Edit, and Delete buttons sit beside the table; double-clicking a row also opens the editor.
 - **User-Role Assignments** - every engine user with their assigned role, or `(none)` if they have no role. Assign Role and Remove Role buttons act on the selected user.
 
-Users holding the admin role also get **Export Roles** and **Import Roles** in the task pane; see [Export and Import](Export-and-Import). Add and Edit wait for the channel list: after a failed load, Refresh first.
+Users holding the admin role also get **Export Roles** and **Import Roles** in the task pane, see [Export and Import](Export-and-Import), and since 1.4.0 **Orphaned Permissions**, see [below](#orphaned-permissions). Add and Edit wait for the channel list: after a failed load, Refresh first.
 
 Changes on this tab commit to the server the moment you confirm each action. There is no staged Save: the tab's Save button does nothing, and a notice at the top of the panel says so. This is deliberate. Every mutation goes through its own confirmation dialog instead, and the delete, assign, and remove confirmations remind you the change takes effect immediately.
 
@@ -43,6 +43,8 @@ Each permission is a checkbox, organized into 14 functional groups. A checkbox o
 | Database | editDatabaseDrivers, viewDatabaseTasks, manageDatabaseTasks |
 | Resources | viewResources, editResources, reloadResources |
 
+Since 1.4.0 a role with viewChannels can open the channel editor and its filter, transformer and response transformer editors, to read a channel's settings and scripts. Saving, validating, the destination tasks and connector import still need manageChannels. The desktop Administrator still shows the channel editor's Debug Channel and Deploy Channel links to such a role, because the engine shows them without asking RBAC. Measured on OIE 4.7.0, the server refuses a deploy from a role without deployUndeployChannels.
+
 ### Extension permissions
 
 Permissions published by other installed plugins appear below the core groups. Since 1.1.2 each renders under a header named for its publishing plugin; anything the server cannot attribute lands under **Other**. Against a pre-1.1.2 server the grouping data isn't available, so all plugin permissions fall under Other. The grouping is cosmetic and has no effect on enforcement.
@@ -64,7 +66,14 @@ The `Manage Roles` checkbox carries a warning too. On its own it gives no access
 ### Safety nets on Apply
 
 - **Base-permissions warning** - a usable login needs viewDashboard, viewChannels, viewChannelGroups, and viewTags. If the role is missing any of them, the editor warns that users with this role may not be able to use the UI and asks before applying. You can apply anyway; the warning exists because a role that passes login but renders a broken client is a common mistake.
-- **Orphaned grants are preserved** - a granted permission that isn't in the current catalog (say, the plugin that published it is temporarily uninstalled) gets no checkbox, and it is kept as-is on save. An unrelated edit never silently revokes it. Reinstall the plugin and the checkbox comes back, already checked.
+- **Orphaned grants are preserved** - a granted permission that isn't in the current catalog (say, the plugin that published it is temporarily uninstalled) gets no checkbox, and it is kept as-is on save. An unrelated edit never silently revokes it. Reinstall the plugin and the checkbox comes back, already checked. To remove such grants, use [Orphaned Permissions](#orphaned-permissions).
+- **Names and descriptions the server would refuse** - since 1.4.0 a new or changed role name can't contain a control character, a line break, a bidirectional control character or a character XML can't carry, and a new or changed description can't contain a control character other than a tab or a line break, or a character XML can't carry. Both editors check this before saving, show the server's message and stay open. Existing names and descriptions are left alone.
+
+## Orphaned Permissions
+
+A role stores each grant under the permission's name. When a plugin renames a permission or is removed, roles still hold the old name, and no installed plugin registers it any more. Since 1.4.0 users holding the admin role get an **Orphaned Permissions** task on this tab, in both Administrators. It lists each role and orphaned permission, and names any installed plugins that are disabled: a disabled plugin's permissions leave the catalog, so a role holding one shows it here. Remove Selected and Remove All ask first, then remove those grants in one step. The engine's own permissions are never listed.
+
+RBAC also logs a warning the first time one of a role's users is refused for a missing permission while the role holds an orphaned grant. The warning names the role and the orphaned permission. If a plugin renamed a permission, it points at each role that still holds the old name.
 
 ## The Admin Role
 
