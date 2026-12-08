@@ -54,6 +54,18 @@ The "last admin" count only includes live users. Assignments left behind by user
 
 Since 1.4.0 RBAC escapes the role, permission, channel, user and plugin names in its log lines: a line break shows as `\n`, a right-to-left override as `\u202E`. A name can't add a fake line to mirth.log or make one read reversed in a browser or the Administrator's Server Log.
 
+## If the RBAC Tab Can't List Roles
+
+Before 1.4.0, RBAC didn't check role names, descriptions and permissions for characters XML can't carry, such as a bell (U+0007). A role holding one stops both the desktop and the web Administrator from listing roles, and blocks role export. Since 1.4.0, new and changed names and descriptions and newly added permissions can't hold them. At startup RBAC logs a warning for each existing role that holds one, with the role's id, saying it "has a character that stops the Administrators from listing roles and blocks role export."
+
+Delete the role through the REST API, then recreate it in the role editor:
+
+```bash
+curl -k -u admin -H 'X-Requested-With: OpenAPI' -X DELETE https://<engine>:8443/api/extensions/rbac/roles/<id>
+```
+
+Deleting a role also removes it from its users, so assign them the new role.
+
 ## manageExtensions Is a Privileged Grant
 
 Treat `manageExtensions` as admin-equivalent. A user holding it can disable the RBAC extension, and on the next restart the engine reverts to its default always-allow controller, making every user an effective admin. This mirrors stock OIE, where `manageExtensions` already means "install and run arbitrary plugin code". The role editor flags the permission with a warning tooltip. Grant it only to people you would trust with the admin role itself.
